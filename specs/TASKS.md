@@ -1,6 +1,6 @@
 # CarpeDiem — Implementation Plan & Traceability Matrix (v1)
 
-> **Status:** Milestone 4 Complete — Ready for Milestone 5 (Phase 2 Locked 2026-11-28)  
+> **Status:** Milestone 5 Complete — Ready for Milestone 6 (Phase 2 Locked 2026-11-28)  
 > **References:** [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -28,10 +28,10 @@
 - [x] **TASK-012:** Write `CarpeDiemStoreTest` verifying end-to-end state transitions, persistence reloads, and reminder scheduling/cancellation across all ACs.
 
 ### Milestone 5 — Shared Compose Multiplatform Material 3 UI
-- [ ] **TASK-013:** Implement `CarpeDiemTheme` (Light & Dark Material 3 palette, calm typography) and adaptive `CarpeDiemApp` shell (`NavigationBar` on compact `< 600.dp`, `NavigationRail` on expanded `>= 600.dp`, in-app reminder banner, snackbar host) (`NFR-002`, `NFR-004`).
-- [ ] **TASK-014:** Implement `TodayScreen`: Header & Daily Progress bar, collapsible Overdue section (with Complete / Move to Today / Move to Tomorrow / Skip actions), Today active list (with "Missed yesterday" chip for daily chores), collapsible Completed Today section (1-tap Undo), and calm empty state (`REQ-002`, `REQ-005`).
-- [ ] **TASK-015:** Implement `WeekScreen`: Mon–Sun 7-day strip/grid with item counts, Previous/Next/This Week navigation, compact & wide split-pane layout, day-specific quick add, and one-time task rescheduling (`REQ-003`).
-- [ ] **TASK-016:** Implement `TaskEditorDialog` (Add/Edit form with inline validation, quick date controls, Recurrence selector with weekday chips, Reminder time selector + Web capability note) and recurring task delete confirmation dialog (`REQ-001`, `NFR-001`).
+- [x] **TASK-013:** Implement `CarpeDiemTheme` (Light & Dark Material 3 palette, calm typography) and adaptive `CarpeDiemApp` shell (`NavigationBar` on compact `< 600.dp`, `NavigationRail` on expanded `>= 600.dp`, in-app reminder banner, snackbar host) (`NFR-002`, `NFR-004`).
+- [x] **TASK-014:** Implement `TodayScreen`: Header & Daily Progress bar, collapsible Overdue section (with Complete / Move to Today / Move to Tomorrow / Skip actions), Today active list (with "Missed yesterday" chip for daily chores), collapsible Completed Today section (1-tap Undo), and calm empty state (`REQ-002`, `REQ-005`).
+- [x] **TASK-015:** Implement `WeekScreen`: Mon–Sun 7-day strip/grid with item counts, Previous/Next/This Week navigation, compact & wide split-pane layout, day-specific quick add, and one-time task rescheduling (`REQ-003`).
+- [x] **TASK-016:** Implement `TaskEditorDialog` (Add/Edit form with inline validation, quick date controls, Recurrence selector with weekday chips, Reminder time selector + Web capability note) and recurring task delete confirmation dialog (`REQ-001`, `NFR-001`).
 
 ### Milestone 6 — Full Multi-Platform Build & Verification
 - [ ] **TASK-017:** Run full `commonTest` suite and verify 100% pass rate across all acceptance criteria.
