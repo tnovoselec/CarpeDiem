@@ -1,6 +1,6 @@
 # CarpeDiem — Implementation Plan & Traceability Matrix (v1)
 
-> **Status:** Milestone 5 Complete — Ready for Milestone 6 (Phase 2 Locked 2026-11-28)  
+> **Status:** v1.0 Complete — All Milestones (1–6) Verified 2026-11-28  
 > **References:** [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -34,9 +34,9 @@
 - [x] **TASK-016:** Implement `TaskEditorDialog` (Add/Edit form with inline validation, quick date controls, Recurrence selector with weekday chips, Reminder time selector + Web capability note) and recurring task delete confirmation dialog (`REQ-001`, `NFR-001`).
 
 ### Milestone 6 — Full Multi-Platform Build & Verification
-- [ ] **TASK-017:** Run full `commonTest` suite and verify 100% pass rate across all acceptance criteria.
-- [ ] **TASK-018:** Verify builds across all 3 targets: Android (`assembleDebug`), Web (`wasmJsBrowserDistribution`), and iOS (`linkDebugFrameworkIosSimulatorArm64`).
-- [ ] **TASK-019:** Visually smoke-test the running Web (and/or Android) app covering quick capture, Today/Overdue actions, Week planning, and reload persistence.
+- [x] **TASK-017:** Run full `commonTest` suite and verify 100% pass rate across all acceptance criteria.
+- [x] **TASK-018:** Verify builds across all 3 targets: Android (`assembleDebug`), Web (`wasmJsBrowserDistribution`), and iOS (`linkDebugFrameworkIosSimulatorArm64`).
+- [x] **TASK-019:** Visually smoke-test the running Web (and/or Android) app covering quick capture, Today/Overdue actions, Week planning, and reload persistence.
 
 ---
 
