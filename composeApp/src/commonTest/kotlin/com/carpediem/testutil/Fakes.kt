@@ -1,8 +1,15 @@
 package com.carpediem.testutil
 
+import com.carpediem.data.PlatformStorage
 import com.carpediem.domain.clock.AppClock
 import com.carpediem.domain.model.RecurrenceRule
 import com.carpediem.domain.model.Task
+import com.carpediem.reminders.ReminderPermissionStatus
+import com.carpediem.reminders.ReminderScheduler
+import com.carpediem.reminders.ScheduledReminder
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -25,6 +32,60 @@ class FakeAppClock(
     fun advanceDays(days: Int) {
         currentDate = currentDate.plus(days, DateTimeUnit.DAY)
         epochMillis += days * 86_400_000L
+    }
+}
+
+class InMemoryPlatformStorage(
+    var storedValue: String? = null,
+) : PlatformStorage {
+    var writeCount: Int = 0
+        private set
+
+    override fun read(): String? = storedValue
+
+    override fun write(value: String) {
+        storedValue = value
+        writeCount++
+    }
+
+    override fun clear() {
+        storedValue = null
+    }
+}
+
+class FakeReminderScheduler(
+    var permissionResult: ReminderPermissionStatus = ReminderPermissionStatus.GRANTED,
+    override val capabilityNote: String? = null,
+) : ReminderScheduler {
+    private val _dueInAppReminders = MutableSharedFlow<ScheduledReminder>(extraBufferCapacity = 16)
+    override val dueInAppReminders: Flow<ScheduledReminder> = _dueInAppReminders.asSharedFlow()
+
+    val scheduled: MutableMap<String, ScheduledReminder> = linkedMapOf()
+    val cancelledIds: MutableList<String> = mutableListOf()
+    var permissionRequestCount: Int = 0
+        private set
+
+    override suspend fun requestPermissionIfNeeded(): ReminderPermissionStatus {
+        permissionRequestCount++
+        return permissionResult
+    }
+
+    override fun schedule(reminder: ScheduledReminder) {
+        scheduled[reminder.taskId] = reminder
+    }
+
+    override fun cancel(taskId: String) {
+        scheduled.remove(taskId)
+        cancelledIds += taskId
+    }
+
+    override fun cancelAll() {
+        cancelledIds += scheduled.keys
+        scheduled.clear()
+    }
+
+    fun emitDueReminder(reminder: ScheduledReminder) {
+        _dueInAppReminders.tryEmit(reminder)
     }
 }
 

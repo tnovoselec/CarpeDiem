@@ -1,6 +1,6 @@
 # CarpeDiem — Implementation Plan & Traceability Matrix (v1)
 
-> **Status:** Milestone 2 Complete — Ready for Milestone 3 (Phase 2 Locked 2026-11-28)  
+> **Status:** Milestone 3 Complete — Ready for Milestone 4 (Phase 2 Locked 2026-11-28)  
 > **References:** [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -20,8 +20,8 @@
 - [x] **TASK-008:** Implement `WeekPlanner` (`REQ-003`, Monday-start ISO week) + `WeekPlannerTest` covering `AC-003.1`..`AC-003.4`.
 
 ### Milestone 3 — Offline-First Persistence & Local Reminders (`expect`/`actual`)
-- [ ] **TASK-009:** Implement `StorageSnapshot`, `TaskRepository`, and `PlatformStorage` (`expect`/`actual` for Android file storage, iOS `NSUserDefaults`, Web `localStorage`) + `TaskRepositoryTest` covering `AC-001.1`, `AC-001.4`, `AC-001.5`, `AC-007.1`, `AC-007.2`.
-- [ ] **TASK-010:** Implement `ReminderCoordinator` in `commonMain` + `ReminderScheduler` (`expect`/`actual` for Android `AlarmManager` + `NotificationManager`, iOS `UNUserNotificationCenter`, Web `Notification` API + in-tab timer/banner) + `ReminderCoordinatorTest` covering `AC-006.1`..`AC-006.4`.
+- [x] **TASK-009:** Implement `StorageSnapshot`, `TaskRepository`, and `PlatformStorage` (`expect`/`actual` for Android file storage, iOS `NSUserDefaults`, Web `localStorage`) + `TaskRepositoryTest` covering `AC-001.1`, `AC-001.4`, `AC-001.5`, `AC-007.1`, `AC-007.2`.
+- [x] **TASK-010:** Implement `ReminderCoordinator` in `commonMain` + `ReminderScheduler` (`expect`/`actual` for Android `AlarmManager` + `NotificationManager`, iOS `UNUserNotificationCenter`, Web `Notification` API + in-tab timer/banner) + `ReminderCoordinatorTest` covering `AC-006.1`..`AC-006.4`.
 
 ### Milestone 4 — Presentation State Holder (UDF) & Integration Tests
 - [ ] **TASK-011:** Implement `CarpeDiemUiState` and `CarpeDiemStore` wiring `TaskRepository`, `TodayPlanner`, `WeekPlanner`, `TaskValidator`, and `ReminderCoordinator` for all user actions (create, edit, delete, complete, undo, skip, move to today, move to tomorrow, reschedule, week navigation).
