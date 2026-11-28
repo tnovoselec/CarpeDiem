@@ -80,6 +80,18 @@ class ReminderCoordinator(
         return permission
     }
 
+    fun syncTaskSchedule(
+        task: Task,
+        records: List<CompletionRecord>,
+    ) {
+        val nextReminder = computeNextReminder(task, records)
+        if (nextReminder != null) {
+            scheduler.schedule(nextReminder)
+        } else {
+            scheduler.cancel(task.id)
+        }
+    }
+
     fun onTaskDeleted(taskId: String) {
         scheduler.cancel(taskId)
     }
@@ -89,12 +101,7 @@ class ReminderCoordinator(
         records: List<CompletionRecord>,
     ) {
         for (task in tasks) {
-            val nextReminder = computeNextReminder(task, records)
-            if (nextReminder != null) {
-                scheduler.schedule(nextReminder)
-            } else {
-                scheduler.cancel(task.id)
-            }
+            syncTaskSchedule(task, records)
         }
     }
 

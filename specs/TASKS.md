@@ -1,6 +1,6 @@
 # CarpeDiem — Implementation Plan & Traceability Matrix (v1)
 
-> **Status:** Milestone 3 Complete — Ready for Milestone 4 (Phase 2 Locked 2026-11-28)  
+> **Status:** Milestone 4 Complete — Ready for Milestone 5 (Phase 2 Locked 2026-11-28)  
 > **References:** [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -24,8 +24,8 @@
 - [x] **TASK-010:** Implement `ReminderCoordinator` in `commonMain` + `ReminderScheduler` (`expect`/`actual` for Android `AlarmManager` + `NotificationManager`, iOS `UNUserNotificationCenter`, Web `Notification` API + in-tab timer/banner) + `ReminderCoordinatorTest` covering `AC-006.1`..`AC-006.4`.
 
 ### Milestone 4 — Presentation State Holder (UDF) & Integration Tests
-- [ ] **TASK-011:** Implement `CarpeDiemUiState` and `CarpeDiemStore` wiring `TaskRepository`, `TodayPlanner`, `WeekPlanner`, `TaskValidator`, and `ReminderCoordinator` for all user actions (create, edit, delete, complete, undo, skip, move to today, move to tomorrow, reschedule, week navigation).
-- [ ] **TASK-012:** Write `CarpeDiemStoreTest` verifying end-to-end state transitions, persistence reloads, and reminder scheduling/cancellation across all ACs.
+- [x] **TASK-011:** Implement `CarpeDiemUiState` and `CarpeDiemStore` wiring `TaskRepository`, `TodayPlanner`, `WeekPlanner`, `TaskValidator`, and `ReminderCoordinator` for all user actions (create, edit, delete, complete, undo, skip, move to today, move to tomorrow, reschedule, week navigation).
+- [x] **TASK-012:** Write `CarpeDiemStoreTest` verifying end-to-end state transitions, persistence reloads, and reminder scheduling/cancellation across all ACs.
 
 ### Milestone 5 — Shared Compose Multiplatform Material 3 UI
 - [ ] **TASK-013:** Implement `CarpeDiemTheme` (Light & Dark Material 3 palette, calm typography) and adaptive `CarpeDiemApp` shell (`NavigationBar` on compact `< 600.dp`, `NavigationRail` on expanded `>= 600.dp`, in-app reminder banner, snackbar host) (`NFR-002`, `NFR-004`).
