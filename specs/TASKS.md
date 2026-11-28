@@ -1,6 +1,6 @@
 # CarpeDiem — Implementation Plan & Traceability Matrix (v1)
 
-> **Status:** Milestone 2 Complete — Ready for Milestone 3 (Phase 2 Locked 2026-11-28)  
+> **Status:** v1.0 Complete — All Milestones (1–6) Verified 2026-11-28  
 > **References:** [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -20,23 +20,23 @@
 - [x] **TASK-008:** Implement `WeekPlanner` (`REQ-003`, Monday-start ISO week) + `WeekPlannerTest` covering `AC-003.1`..`AC-003.4`.
 
 ### Milestone 3 — Offline-First Persistence & Local Reminders (`expect`/`actual`)
-- [ ] **TASK-009:** Implement `StorageSnapshot`, `TaskRepository`, and `PlatformStorage` (`expect`/`actual` for Android file storage, iOS `NSUserDefaults`, Web `localStorage`) + `TaskRepositoryTest` covering `AC-001.1`, `AC-001.4`, `AC-001.5`, `AC-007.1`, `AC-007.2`.
-- [ ] **TASK-010:** Implement `ReminderCoordinator` in `commonMain` + `ReminderScheduler` (`expect`/`actual` for Android `AlarmManager` + `NotificationManager`, iOS `UNUserNotificationCenter`, Web `Notification` API + in-tab timer/banner) + `ReminderCoordinatorTest` covering `AC-006.1`..`AC-006.4`.
+- [x] **TASK-009:** Implement `StorageSnapshot`, `TaskRepository`, and `PlatformStorage` (`expect`/`actual` for Android file storage, iOS `NSUserDefaults`, Web `localStorage`) + `TaskRepositoryTest` covering `AC-001.1`, `AC-001.4`, `AC-001.5`, `AC-007.1`, `AC-007.2`.
+- [x] **TASK-010:** Implement `ReminderCoordinator` in `commonMain` + `ReminderScheduler` (`expect`/`actual` for Android `AlarmManager` + `NotificationManager`, iOS `UNUserNotificationCenter`, Web `Notification` API + in-tab timer/banner) + `ReminderCoordinatorTest` covering `AC-006.1`..`AC-006.4`.
 
 ### Milestone 4 — Presentation State Holder (UDF) & Integration Tests
-- [ ] **TASK-011:** Implement `CarpeDiemUiState` and `CarpeDiemStore` wiring `TaskRepository`, `TodayPlanner`, `WeekPlanner`, `TaskValidator`, and `ReminderCoordinator` for all user actions (create, edit, delete, complete, undo, skip, move to today, move to tomorrow, reschedule, week navigation).
-- [ ] **TASK-012:** Write `CarpeDiemStoreTest` verifying end-to-end state transitions, persistence reloads, and reminder scheduling/cancellation across all ACs.
+- [x] **TASK-011:** Implement `CarpeDiemUiState` and `CarpeDiemStore` wiring `TaskRepository`, `TodayPlanner`, `WeekPlanner`, `TaskValidator`, and `ReminderCoordinator` for all user actions (create, edit, delete, complete, undo, skip, move to today, move to tomorrow, reschedule, week navigation).
+- [x] **TASK-012:** Write `CarpeDiemStoreTest` verifying end-to-end state transitions, persistence reloads, and reminder scheduling/cancellation across all ACs.
 
 ### Milestone 5 — Shared Compose Multiplatform Material 3 UI
-- [ ] **TASK-013:** Implement `CarpeDiemTheme` (Light & Dark Material 3 palette, calm typography) and adaptive `CarpeDiemApp` shell (`NavigationBar` on compact `< 600.dp`, `NavigationRail` on expanded `>= 600.dp`, in-app reminder banner, snackbar host) (`NFR-002`, `NFR-004`).
-- [ ] **TASK-014:** Implement `TodayScreen`: Header & Daily Progress bar, collapsible Overdue section (with Complete / Move to Today / Move to Tomorrow / Skip actions), Today active list (with "Missed yesterday" chip for daily chores), collapsible Completed Today section (1-tap Undo), and calm empty state (`REQ-002`, `REQ-005`).
-- [ ] **TASK-015:** Implement `WeekScreen`: Mon–Sun 7-day strip/grid with item counts, Previous/Next/This Week navigation, compact & wide split-pane layout, day-specific quick add, and one-time task rescheduling (`REQ-003`).
-- [ ] **TASK-016:** Implement `TaskEditorDialog` (Add/Edit form with inline validation, quick date controls, Recurrence selector with weekday chips, Reminder time selector + Web capability note) and recurring task delete confirmation dialog (`REQ-001`, `NFR-001`).
+- [x] **TASK-013:** Implement `CarpeDiemTheme` (Light & Dark Material 3 palette, calm typography) and adaptive `CarpeDiemApp` shell (`NavigationBar` on compact `< 600.dp`, `NavigationRail` on expanded `>= 600.dp`, in-app reminder banner, snackbar host) (`NFR-002`, `NFR-004`).
+- [x] **TASK-014:** Implement `TodayScreen`: Header & Daily Progress bar, collapsible Overdue section (with Complete / Move to Today / Move to Tomorrow / Skip actions), Today active list (with "Missed yesterday" chip for daily chores), collapsible Completed Today section (1-tap Undo), and calm empty state (`REQ-002`, `REQ-005`).
+- [x] **TASK-015:** Implement `WeekScreen`: Mon–Sun 7-day strip/grid with item counts, Previous/Next/This Week navigation, compact & wide split-pane layout, day-specific quick add, and one-time task rescheduling (`REQ-003`).
+- [x] **TASK-016:** Implement `TaskEditorDialog` (Add/Edit form with inline validation, quick date controls, Recurrence selector with weekday chips, Reminder time selector + Web capability note) and recurring task delete confirmation dialog (`REQ-001`, `NFR-001`).
 
 ### Milestone 6 — Full Multi-Platform Build & Verification
-- [ ] **TASK-017:** Run full `commonTest` suite and verify 100% pass rate across all acceptance criteria.
-- [ ] **TASK-018:** Verify builds across all 3 targets: Android (`assembleDebug`), Web (`wasmJsBrowserDistribution`), and iOS (`linkDebugFrameworkIosSimulatorArm64`).
-- [ ] **TASK-019:** Visually smoke-test the running Web (and/or Android) app covering quick capture, Today/Overdue actions, Week planning, and reload persistence.
+- [x] **TASK-017:** Run full `commonTest` suite and verify 100% pass rate across all acceptance criteria.
+- [x] **TASK-018:** Verify builds across all 3 targets: Android (`assembleDebug`), Web (`wasmJsBrowserDistribution`), and iOS (`linkDebugFrameworkIosSimulatorArm64`).
+- [x] **TASK-019:** Visually smoke-test the running Web (and/or Android) app covering quick capture, Today/Overdue actions, Week planning, and reload persistence.
 
 ---
 
