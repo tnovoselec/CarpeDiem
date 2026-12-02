@@ -7,9 +7,15 @@ import com.carpediem.domain.model.Task
 import com.carpediem.reminders.ReminderPermissionStatus
 import com.carpediem.reminders.ReminderScheduler
 import com.carpediem.reminders.ScheduledReminder
+import com.carpediem.voice.VoiceInputClient
+import com.carpediem.voice.VoiceInputError
+import com.carpediem.voice.VoiceInputState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -86,6 +92,55 @@ class FakeReminderScheduler(
 
     fun emitDueReminder(reminder: ScheduledReminder) {
         _dueInAppReminders.tryEmit(reminder)
+    }
+}
+
+class FakeVoiceInputClient(
+    override var isSupported: Boolean = true,
+    override val capabilityNote: String? = null,
+) : VoiceInputClient {
+    private val _state = MutableStateFlow<VoiceInputState>(VoiceInputState.Idle)
+    override val state: StateFlow<VoiceInputState> = _state.asStateFlow()
+
+    var startCount: Int = 0
+        private set
+    var stopCount: Int = 0
+        private set
+    var cancelCount: Int = 0
+        private set
+
+    override fun startListening() {
+        startCount++
+        _state.value = if (isSupported) {
+            VoiceInputState.Listening
+        } else {
+            VoiceInputState.Error(VoiceInputError.UNSUPPORTED)
+        }
+    }
+
+    override fun stopListening() {
+        stopCount++
+    }
+
+    override fun cancel() {
+        cancelCount++
+        _state.value = VoiceInputState.Idle
+    }
+
+    override fun reset() {
+        _state.value = VoiceInputState.Idle
+    }
+
+    fun emitPartial(transcript: String) {
+        _state.value = VoiceInputState.Partial(transcript)
+    }
+
+    fun emitResult(transcript: String) {
+        _state.value = VoiceInputState.Result(transcript)
+    }
+
+    fun emitError(reason: VoiceInputError) {
+        _state.value = VoiceInputState.Error(reason)
     }
 }
 

@@ -1,3 +1,4 @@
 TEAM_ID=
 BUNDLE_ID=com.carpediem.CarpeDiem
 APP_NAME=CarpeDiem
+#include? "Local.xcconfig"

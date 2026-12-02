@@ -1,9 +1,9 @@
-# CarpeDiem — Product Specification (v1)
+# CarpeDiem — Product Specification (v1.1)
 
-> **Status:** Locked (v1.0) — Confirmed 2026-11-28  
+> **Status:** Locked (v1.1) — Updated 2026-12-02 (Added `REQ-008` Voice Task Input)  
 > **App Name:** CarpeDiem  
 > **Target Platforms:** Android, iOS, Web (Compose Multiplatform)  
-> **Storage Mode:** Local-only, offline-first (v1)
+> **Storage Mode:** Local-only, offline-first (v1.x)
 
 ---
 
@@ -36,20 +36,22 @@ Using consistent terms across the spec, UI, code, and tests avoids misunderstand
 
 ## 3. Scope & Non-Goals (v1)
 
-### In Scope (v1)
+### In Scope (v1.x)
 - Create, edit, complete, undo, reschedule, skip, and delete tasks/chores.
 - **Today View** with Overdue rollover, Today's active tasks, and Completed Today.
 - **Week View** showing a 7-day plan with projected recurring chores and quick rescheduling.
 - **Recurring chores** (`None`, `Daily`, `Weekly` on chosen weekdays).
 - **Local reminders / notifications** tailored to each platform's capabilities.
 - **Local persistence** across app restarts and browser reloads.
+- **Voice task input (v1.1)** with deterministic natural-language parsing of date, recurrence, and reminder time into the Task Editor for 1-tap review & Save.
 
-### Explicit Non-Goals (Out of Scope for v1)
+### Explicit Non-Goals (Out of Scope for v1.x)
 - User accounts, login, or cloud sync across devices (candidate for v2).
 - Multi-user collaboration or shared households.
 - Two-way Google Calendar / Apple Calendar sync.
-- Subtasks, file attachments, or natural-language date parsing.
+- Subtasks or file attachments.
 - Server-backed Web Push notifications when the browser tab is closed.
+- Cloud/LLM speech transcription backends (v1.1 uses native OS / browser speech APIs).
 
 ---
 
@@ -169,6 +171,35 @@ All user data is saved locally on the device/browser and survives restarts.
 
 ---
 
+### REQ-008: Voice Task Input & Smart Phrase Parsing (v1.1)
+Users can dictate a task or recurring chore by voice from either the main screens (Today / Week) or inside the Task Editor, with smart natural-language extraction into the editable draft.
+
+**Entry Points & Review Flow:**
+- **Quick-Mic Action:** Accessible on both Today and Week screens alongside the Add (`+`) action. Tapping it starts listening immediately; once speech completes, it opens `TaskEditorDialog` pre-filled with the parsed draft (defaulting date context to `today` on Today View or `selectedWeekDate` on Week View) for 1-tap review & Save.
+- **In-Editor Mic Action:** Accessible inside `TaskEditorDialog` (on the Title field) to dictate or replace the draft's title and parsed schedule fields without leaving the dialog.
+- **Listening Overlay:** Displays active listening state, live partial transcript when available, and **Stop / Done** + **Cancel** controls.
+
+**Deterministic Phrase Parsing (`commonMain`):**
+- **Title:** Remaining cleaned phrase after extracting date, recurrence, and time clauses (capitalized; falls back to raw transcript if extraction would leave the title blank).
+- **Date:** Recognizes `today`, `tomorrow`, and weekday references (`on Friday`, `next Monday`, `Thursday` → earliest matching weekday strictly after `today`).
+- **Recurrence:** Recognizes `daily` / `every day` / `everyday` (`Daily`), `weekdays` / `every weekday` (`Weekly(Mon..Fri)`), `weekends` / `every weekend` (`Weekly(Sat, Sun)`), and `every <weekdays>` (e.g., `every Tuesday`, `every Mon and Thu`, `every Monday, Wednesday, and Friday`).
+- **Reminder Time:** Recognizes `at <time>` (e.g., `at 6pm`, `at 6:30 pm`, `at 9:30 am`, `at 18:30`, `at noon`, `at midnight`).
+
+**Platform-Honest Behavior:**
+- **Android:** Uses Android `SpeechRecognizer`, requesting `RECORD_AUDIO` permission only when the user taps the mic. Gracefully reports unavailability if no speech recognition service is present.
+- **iOS:** Uses `SFSpeechRecognizer` + `AVAudioEngine`, requesting Speech Recognition and Microphone permissions only when the user taps the mic (`NSSpeechRecognitionUsageDescription` & `NSMicrophoneUsageDescription` declared in `Info.plist`).
+- **Web (`wasmJs`):** Uses the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`). On unsupported browsers (e.g., Firefox), reports a friendly non-blocking message and keeps manual entry unaffected.
+
+**Acceptance Criteria:**
+- **AC-008.1:** Given the user speaks *"Take out trash every Tuesday at 6pm"*, when speech finishes, then the Task Editor opens pre-filled with title `"Take out trash"`, recurrence `Weekly(Tue)`, and reminder enabled at `18:00` (not auto-saved until the user taps Save).
+- **AC-008.2:** Given the user speaks *"Call dentist tomorrow at 9:30 am"*, when speech finishes, then the Task Editor opens with title `"Call dentist"`, `scheduledDate = today + 1 day`, recurrence `None`, and reminder enabled at `09:30`.
+- **AC-008.3:** Given the user speaks *"Water plants every Monday and Thursday"* or *"Take vitamins daily at 8am"*, then the parser extracts the corresponding `Weekly(Mon, Thu)` or `Daily` rule and clean title.
+- **AC-008.4:** Given the user speaks a plain phrase with no date/recurrence/time (e.g., *"Buy milk and eggs"*), then the title is populated cleanly while preserving the default date (`today` or selected Week day) and leaving recurrence `None` and reminder off.
+- **AC-008.5:** Given the user taps the mic inside `TaskEditorDialog` while editing or drafting a task, when speech finishes, then the editor draft updates in place with the parsed values for review.
+- **AC-008.6:** Given microphone/speech permission is denied, no speech is detected, or the platform/browser does not support speech recognition, then the app never crashes, returns to idle cleanly, and displays a non-blocking message explaining why voice input couldn't start.
+
+---
+
 ## 5. Non-Functional Requirements
 
 - **NFR-001 (Speed of Capture):** Adding a basic task takes at most 3 user interactions (tap Add → type title → tap Save).
@@ -190,3 +221,6 @@ All ambiguities from Phase 1 have been explicitly resolved before moving to tech
 
 3. **Overdue Quick Actions (REQ-002 / REQ-005):**  
    **Decision:** Include **Move to Tomorrow** alongside **Complete**, **Move to Today** (for one-time tasks), and **Skip** (for recurring items).
+
+4. **Voice Input Parsing & Confirmation (REQ-008, Locked 2026-12-02):**  
+   **Decision:** Smart deterministic phrase parsing in `commonMain` (title, date, recurrence, reminder time) that pre-fills `TaskEditorDialog` for 1-tap review & Save, triggered from both a quick-mic action on Today/Week screens and an in-editor mic button.

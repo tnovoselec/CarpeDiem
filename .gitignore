@@ -9,4 +9,6 @@ local.properties
 kotlin-js-store/
 iosApp/iosApp.xcworkspace/xcuserdata/
 iosApp/iosApp.xcodeproj/xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/
+iosApp/Configuration/Local.xcconfig
 iosApp/Pods/
