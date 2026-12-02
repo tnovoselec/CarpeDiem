@@ -9,8 +9,11 @@ import com.carpediem.reminders.ReminderPermissionStatus
 import com.carpediem.reminders.ScheduledReminder
 import com.carpediem.testutil.FakeAppClock
 import com.carpediem.testutil.FakeReminderScheduler
+import com.carpediem.testutil.FakeVoiceInputClient
 import com.carpediem.testutil.InMemoryPlatformStorage
 import com.carpediem.testutil.sampleTask
+import com.carpediem.voice.VoiceInputError
+import com.carpediem.voice.VoiceInputState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -36,6 +39,7 @@ class CarpeDiemStoreTest {
         val repository: LocalTaskRepository,
         val scheduler: FakeReminderScheduler,
         val coordinator: ReminderCoordinator,
+        val voiceClient: FakeVoiceInputClient,
         val store: CarpeDiemStore,
     )
 
@@ -45,6 +49,7 @@ class CarpeDiemStoreTest {
         storage: InMemoryPlatformStorage = InMemoryPlatformStorage(),
         permissionResult: ReminderPermissionStatus = ReminderPermissionStatus.GRANTED,
         capabilityNote: String? = null,
+        voiceSupported: Boolean = true,
     ): StoreHarness {
         val clock = FakeAppClock(currentDate = date, currentTime = time)
         val repository = LocalTaskRepository(storage)
@@ -53,15 +58,17 @@ class CarpeDiemStoreTest {
             capabilityNote = capabilityNote,
         )
         val coordinator = ReminderCoordinator(clock, scheduler)
+        val voiceClient = FakeVoiceInputClient(isSupported = voiceSupported)
         var nextId = 0
         val store = CarpeDiemStore(
             repository = repository,
             clock = clock,
             reminderCoordinator = coordinator,
             scope = backgroundScope,
+            voiceInputClient = voiceClient,
             idGenerator = { "id-${++nextId}" },
         )
-        return StoreHarness(clock, storage, repository, scheduler, coordinator, store)
+        return StoreHarness(clock, storage, repository, scheduler, coordinator, voiceClient, store)
     }
 
     @Test
@@ -390,5 +397,86 @@ class CarpeDiemStoreTest {
         assertEquals(0, day2Plan.completedCount)
         assertEquals(1, day2Plan.todayActive.size)
         assertFalse(day2Plan.todayActive.single().missedYesterday)
+    }
+
+    @Test
+    fun ac008_1_to_ac008_4_quickMicPreFillsEditorWithoutAutoSaving() = runTest(UnconfinedTestDispatcher()) {
+        val today = LocalDate(2026, 12, 2) // Wednesday
+        val harness = createHarness(date = today, time = LocalTime(9, 0))
+
+        harness.store.startVoiceCapture(fromEditor = false)
+        assertEquals(VoiceInputState.Listening, harness.store.uiState.value.voiceInputState)
+
+        harness.voiceClient.emitPartial("Take out trash")
+        assertEquals(VoiceInputState.Partial("Take out trash"), harness.store.uiState.value.voiceInputState)
+
+        harness.voiceClient.emitResult("Take out trash every Tuesday at 6pm")
+
+        // Editor opens pre-filled for review; task is NOT auto-saved yet
+        assertEquals(VoiceInputState.Idle, harness.store.uiState.value.voiceInputState)
+        assertTrue(harness.repository.tasks.value.isEmpty())
+
+        val draft = harness.store.uiState.value.editor
+        assertNotNull(draft)
+        assertTrue(draft.filledFromVoice)
+        assertEquals("Take out trash", draft.title)
+        assertEquals(RecurrenceMode.WEEKLY, draft.recurrenceMode)
+        assertEquals(setOf(DayOfWeek.TUESDAY), draft.selectedWeekdays)
+        assertTrue(draft.reminderEnabled)
+        assertEquals(LocalTime(18, 0), draft.reminderTime)
+
+        // 1-tap Save persists the parsed task and schedules its reminder
+        assertTrue(harness.store.saveDraftAndAwait())
+        val saved = harness.repository.tasks.value.single()
+        assertEquals("Take out trash", saved.title)
+        assertEquals(RecurrenceRule.Weekly(setOf(DayOfWeek.TUESDAY)), saved.recurrence)
+        assertEquals(LocalTime(18, 0), saved.reminderTime)
+    }
+
+    @Test
+    fun ac008_5_inEditorVoiceDictationUpdatesExistingDraftInPlace() = runTest(UnconfinedTestDispatcher()) {
+        val today = LocalDate(2026, 12, 2) // Wednesday
+        val harness = createHarness(date = today)
+
+        harness.store.openCreateTask(initialDate = LocalDate(2026, 12, 5))
+        harness.store.updateDraftNotes("Remember insurance card")
+        harness.store.startVoiceCapture(fromEditor = true)
+        harness.voiceClient.emitResult("Call dentist tomorrow at 9:30 am")
+
+        val draft = harness.store.uiState.value.editor
+        assertNotNull(draft)
+        assertTrue(draft.filledFromVoice)
+        assertEquals("Call dentist", draft.title)
+        assertEquals("Remember insurance card", draft.notes) // existing notes preserved
+        assertEquals(LocalDate(2026, 12, 3), draft.scheduledDate)
+        assertTrue(draft.reminderEnabled)
+        assertEquals(LocalTime(9, 30), draft.reminderTime)
+    }
+
+    @Test
+    fun ac008_6_voiceErrorsAndUnsupportedDevicesShowNonBlockingFeedback() = runTest(UnconfinedTestDispatcher()) {
+        val unsupportedHarness = createHarness(voiceSupported = false)
+        unsupportedHarness.store.startVoiceCapture()
+        assertEquals(VoiceInputState.Idle, unsupportedHarness.store.uiState.value.voiceInputState)
+        assertEquals(
+            CarpeDiemStore.VOICE_UNSUPPORTED_MESSAGE,
+            unsupportedHarness.store.uiState.value.snackbarMessage,
+        )
+
+        val harness = createHarness(voiceSupported = true)
+        harness.store.startVoiceCapture()
+        harness.voiceClient.emitError(VoiceInputError.PERMISSION_DENIED)
+        assertEquals(VoiceInputState.Idle, harness.store.uiState.value.voiceInputState)
+        assertEquals(
+            CarpeDiemStore.VOICE_PERMISSION_DENIED_MESSAGE,
+            harness.store.uiState.value.snackbarMessage,
+        )
+
+        harness.store.startVoiceCapture()
+        harness.voiceClient.emitError(VoiceInputError.NO_SPEECH)
+        assertEquals(
+            CarpeDiemStore.VOICE_NO_SPEECH_MESSAGE,
+            harness.store.uiState.value.snackbarMessage,
+        )
     }
 }

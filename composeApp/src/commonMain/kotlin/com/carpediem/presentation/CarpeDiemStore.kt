@@ -4,6 +4,7 @@ import com.carpediem.data.TaskRepository
 import com.carpediem.domain.clock.AppClock
 import com.carpediem.domain.engine.TaskValidator
 import com.carpediem.domain.engine.TodayPlanner
+import com.carpediem.domain.engine.VoiceTaskParser
 import com.carpediem.domain.engine.WeekPlanner
 import com.carpediem.domain.model.CompletionRecord
 import com.carpediem.domain.model.CompletionStatus
@@ -13,6 +14,9 @@ import com.carpediem.domain.model.Task
 import com.carpediem.reminders.ReminderCoordinator
 import com.carpediem.reminders.ReminderPermissionStatus
 import com.carpediem.reminders.ScheduledReminder
+import com.carpediem.voice.VoiceInputClient
+import com.carpediem.voice.VoiceInputError
+import com.carpediem.voice.VoiceInputState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +36,7 @@ class CarpeDiemStore(
     private val clock: AppClock,
     private val reminderCoordinator: ReminderCoordinator,
     private val scope: CoroutineScope,
+    private val voiceInputClient: VoiceInputClient? = null,
     private val idGenerator: () -> String = defaultIdGenerator(clock),
 ) {
     private var activeTab: AppTab = AppTab.TODAY
@@ -43,6 +48,8 @@ class CarpeDiemStore(
     private var reschedulingTask: Task? = null
     private var activeReminderBanner: ScheduledReminder? = null
     private var snackbarMessage: String? = null
+    private var voiceInputState: VoiceInputState = VoiceInputState.Idle
+    private var voiceTargetIsExistingEditor: Boolean = false
 
     private val _uiState = MutableStateFlow(buildUiState())
     val uiState: StateFlow<CarpeDiemUiState> = _uiState.asStateFlow()
@@ -56,6 +63,13 @@ class CarpeDiemStore(
             reminderCoordinator.dueInAppReminders.collect { dueReminder ->
                 activeReminderBanner = dueReminder
                 publishState()
+            }
+        }
+        if (voiceInputClient != null) {
+            scope.launch {
+                voiceInputClient.state.collect { state ->
+                    handleVoiceStateChange(state)
+                }
             }
         }
     }
@@ -341,6 +355,116 @@ class CarpeDiemStore(
         publishState()
     }
 
+    fun startVoiceCapture(fromEditor: Boolean = false) {
+        val client = voiceInputClient
+        if (client == null || !client.isSupported) {
+            snackbarMessage = VOICE_UNSUPPORTED_MESSAGE
+            voiceInputState = VoiceInputState.Idle
+            publishState()
+            return
+        }
+        voiceTargetIsExistingEditor = fromEditor && editor != null
+        client.startListening()
+    }
+
+    fun stopVoiceCapture() {
+        voiceInputClient?.stopListening()
+    }
+
+    fun cancelVoiceCapture() {
+        voiceTargetIsExistingEditor = false
+        voiceInputClient?.cancel()
+        voiceInputState = VoiceInputState.Idle
+        publishState()
+    }
+
+    private fun handleVoiceStateChange(state: VoiceInputState) {
+        when (state) {
+            VoiceInputState.Idle,
+            VoiceInputState.Listening,
+            is VoiceInputState.Partial -> {
+                voiceInputState = state
+                publishState()
+            }
+
+            is VoiceInputState.Result -> {
+                voiceInputState = VoiceInputState.Idle
+                voiceInputClient?.reset()
+                applyVoiceTranscript(state.transcript)
+            }
+
+            is VoiceInputState.Error -> {
+                voiceInputState = VoiceInputState.Idle
+                voiceTargetIsExistingEditor = false
+                voiceInputClient?.reset()
+                snackbarMessage = when (state.reason) {
+                    VoiceInputError.PERMISSION_DENIED -> VOICE_PERMISSION_DENIED_MESSAGE
+                    VoiceInputError.UNSUPPORTED -> VOICE_UNSUPPORTED_MESSAGE
+                    VoiceInputError.NO_SPEECH -> VOICE_NO_SPEECH_MESSAGE
+                    VoiceInputError.RECOGNITION_FAILED -> VOICE_FAILED_MESSAGE
+                }
+                publishState()
+            }
+        }
+    }
+
+    private fun applyVoiceTranscript(transcript: String) {
+        val today = clock.today()
+        val parsed = VoiceTaskParser.parse(transcript = transcript, today = today)
+        val existingEditor = if (voiceTargetIsExistingEditor) editor else null
+        voiceTargetIsExistingEditor = false
+
+        val defaultDate = existingEditor?.scheduledDate ?: when (activeTab) {
+            AppTab.TODAY -> today
+            AppTab.WEEK -> selectedWeekDate
+        }
+        val targetDate = parsed.scheduledDate ?: defaultDate
+
+        val (targetMode, targetWeekdays) = when (val rule = parsed.recurrence) {
+            RecurrenceRule.None -> RecurrenceMode.NONE to emptySet()
+            RecurrenceRule.Daily -> RecurrenceMode.DAILY to emptySet()
+            is RecurrenceRule.Weekly -> RecurrenceMode.WEEKLY to rule.daysOfWeek
+            null -> if (existingEditor != null) {
+                existingEditor.recurrenceMode to existingEditor.selectedWeekdays
+            } else {
+                RecurrenceMode.NONE to emptySet()
+            }
+        }
+
+        val targetReminderEnabled = when {
+            parsed.reminderTime != null -> true
+            existingEditor != null -> existingEditor.reminderEnabled
+            else -> false
+        }
+        val targetReminderTime = parsed.reminderTime
+            ?: existingEditor?.reminderTime
+            ?: DEFAULT_REMINDER_TIME
+
+        val baseDraft = existingEditor ?: TaskEditorState(scheduledDate = targetDate)
+        val updatedDraft = baseDraft.copy(
+            title = parsed.title,
+            scheduledDate = targetDate,
+            recurrenceMode = targetMode,
+            selectedWeekdays = targetWeekdays,
+            reminderEnabled = targetReminderEnabled,
+            reminderTime = targetReminderTime,
+            filledFromVoice = true,
+        )
+
+        editor = if (updatedDraft.hasAttemptedSave) {
+            updatedDraft.copy(
+                validation = TaskValidator.validate(
+                    title = updatedDraft.title,
+                    notes = updatedDraft.notes,
+                    recurrence = updatedDraft.toRecurrenceRule(),
+                ),
+            )
+        } else {
+            updatedDraft
+        }
+        publishState()
+    }
+
     private fun updateEditor(transform: (TaskEditorState) -> TaskEditorState) {
         val current = editor ?: return
         val updated = transform(current)
@@ -385,6 +509,9 @@ class CarpeDiemStore(
             reminderCapabilityNote = reminderCoordinator.capabilityNote,
             activeReminderBanner = activeReminderBanner,
             snackbarMessage = snackbarMessage,
+            voiceInputState = voiceInputState,
+            isVoiceSupported = voiceInputClient?.isSupported == true,
+            voiceCapabilityNote = voiceInputClient?.capabilityNote,
         )
     }
 
@@ -392,6 +519,14 @@ class CarpeDiemStore(
         val DEFAULT_REMINDER_TIME: LocalTime = LocalTime(9, 0)
         const val PERMISSION_DENIED_MESSAGE: String =
             "Task saved. Reminders are muted until notification permission is granted."
+        const val VOICE_PERMISSION_DENIED_MESSAGE: String =
+            "Microphone or speech permission was denied. You can still type your task manually."
+        const val VOICE_UNSUPPORTED_MESSAGE: String =
+            "Voice input is not supported on this device or browser. You can still type your task manually."
+        const val VOICE_NO_SPEECH_MESSAGE: String =
+            "Didn't catch anything. Tap the microphone to try again."
+        const val VOICE_FAILED_MESSAGE: String =
+            "Couldn't complete speech recognition. Please try again or type your task."
 
         private fun defaultIdGenerator(clock: AppClock): () -> String {
             var counter = 0L

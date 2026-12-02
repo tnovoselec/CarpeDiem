@@ -8,26 +8,38 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.carpediem.reminders.AndroidNotificationPermissionBridge
+import com.carpediem.voice.AndroidAudioPermissionBridge
 
 class MainActivity : ComponentActivity() {
 
-    private var pendingPermissionCallback: ((Boolean) -> Unit)? = null
+    private var pendingNotificationCallback: ((Boolean) -> Unit)? = null
+    private var pendingAudioCallback: ((Boolean) -> Unit)? = null
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            pendingPermissionCallback?.invoke(granted)
-            pendingPermissionCallback = null
+            pendingNotificationCallback?.invoke(granted)
+            pendingNotificationCallback = null
+        }
+
+    private val audioPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            pendingAudioCallback?.invoke(granted)
+            pendingAudioCallback = null
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidPlatformContext.init(this)
         AndroidNotificationPermissionBridge.attach { onResult ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pendingPermissionCallback = onResult
+                pendingNotificationCallback = onResult
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 onResult(true)
             }
+        }
+        AndroidAudioPermissionBridge.attach { onResult ->
+            pendingAudioCallback = onResult
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -38,7 +50,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         AndroidNotificationPermissionBridge.detach()
-        pendingPermissionCallback = null
+        AndroidAudioPermissionBridge.detach()
+        pendingNotificationCallback = null
+        pendingAudioCallback = null
         super.onDestroy()
     }
 }

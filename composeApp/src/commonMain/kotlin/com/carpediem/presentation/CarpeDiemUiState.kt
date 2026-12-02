@@ -7,6 +7,7 @@ import com.carpediem.domain.model.Task
 import com.carpediem.domain.model.TodayPlan
 import com.carpediem.domain.model.WeekPlan
 import com.carpediem.reminders.ScheduledReminder
+import com.carpediem.voice.VoiceInputState
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -33,6 +34,7 @@ data class TaskEditorState(
     val reminderTime: LocalTime = LocalTime(9, 0),
     val validation: TaskValidationResult = TaskValidationResult(),
     val hasAttemptedSave: Boolean = false,
+    val filledFromVoice: Boolean = false,
 ) {
     val isEditing: Boolean
         get() = editingTaskId != null
@@ -60,6 +62,9 @@ data class CarpeDiemUiState(
     val reminderCapabilityNote: String? = null,
     val activeReminderBanner: ScheduledReminder? = null,
     val snackbarMessage: String? = null,
+    val voiceInputState: VoiceInputState = VoiceInputState.Idle,
+    val isVoiceSupported: Boolean = false,
+    val voiceCapabilityNote: String? = null,
 ) {
     val selectedDaySchedule: DaySchedule?
         get() = weekPlan.days.firstOrNull { it.date == selectedWeekDate }

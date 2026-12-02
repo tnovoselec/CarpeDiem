@@ -65,7 +65,9 @@ import com.carpediem.domain.model.DaySchedule
 import com.carpediem.domain.model.Task
 import com.carpediem.presentation.RecurrenceMode
 import com.carpediem.presentation.TaskEditorState
+import com.carpediem.ui.components.CarpeDiemIcons
 import com.carpediem.ui.components.IsoWeekdaysOrdered
+import com.carpediem.ui.components.MetadataChip
 import com.carpediem.ui.components.formatFullDate
 import com.carpediem.ui.components.formatFullWeekday
 import com.carpediem.ui.components.formatShortDueDate
@@ -99,6 +101,7 @@ fun TaskEditorDialog(
     onToggleWeekday: (DayOfWeek) -> Unit,
     onReminderEnabledChange: (Boolean) -> Unit,
     onReminderTimeChange: (LocalTime) -> Unit,
+    onStartVoice: () -> Unit,
     onSave: () -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -130,9 +133,9 @@ fun TaskEditorDialog(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 24.dp)
-                .widthIn(max = 560.dp),
+                .widthIn(max = 560.dp)
+                .fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
@@ -170,6 +173,15 @@ fun TaskEditorDialog(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    if (editor.filledFromVoice) {
+                        MetadataChip(
+                            text = "Filled from voice — review & save",
+                            icon = CarpeDiemIcons.Mic,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+
                     OutlinedTextField(
                         value = editor.title,
                         onValueChange = onTitleChange,
@@ -181,6 +193,18 @@ fun TaskEditorDialog(
                         singleLine = true,
                         isError = titleErrorText != null,
                         supportingText = titleErrorText?.let { { Text(it) } },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = onStartVoice,
+                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                            ) {
+                                Icon(
+                                    imageVector = CarpeDiemIcons.Mic,
+                                    contentDescription = "Dictate task by voice",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Sentences,
                             imeAction = ImeAction.Done,

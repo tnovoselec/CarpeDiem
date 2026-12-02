@@ -1,7 +1,7 @@
-# CarpeDiem — Technical Design & Architecture (v1)
+# CarpeDiem — Technical Design & Architecture (v1.1)
 
-> **Status:** Locked (v1.0) — Confirmed 2026-11-28  
-> **Source Specification:** [SPEC.md](./SPEC.md) (Locked v1.0)  
+> **Status:** Locked (v1.1) — Updated 2026-12-02 (Added `REQ-008` Voice Task Input)  
+> **Source Specification:** [SPEC.md](./SPEC.md) (Locked v1.1)  
 > **Target Platforms:** Android, iOS, Web (`wasmJs`) via Compose Multiplatform  
 > **Package Root:** `com.carpediem`
 
@@ -303,7 +303,55 @@ Whenever a task is created, edited, completed, undone, skipped, rescheduled, or 
 
 ---
 
-## 8. Verification Strategy
+## 8. Voice Task Input Architecture (`REQ-008`, v1.1)
+
+### 8.1 Pure Domain Phrase Parser (`commonMain/domain/engine/VoiceTaskParser.kt`)
+- Stateless, deterministic parser taking `(transcript: String, today: LocalDate)` and returning:
+  ```kotlin
+  data class ParsedVoiceTask(
+      val title: String,
+      val scheduledDate: LocalDate?,      // null -> keep active default date
+      val recurrence: RecurrenceRule?,    // null -> keep None / existing
+      val reminderTime: LocalTime?,       // null -> no reminder parsed
+      val rawTranscript: String,
+  )
+  ```
+- **Extraction Order:**
+  1. **Reminder Time:** Matches `at <noon|midnight|H(:MM)? am/pm|HH:MM>` (case-insensitive, validated `0..23` / `0..59`), extracts `LocalTime`, and removes the matched clause.
+  2. **Recurrence:** Matches `daily` / `every day` / `everyday` (`Daily`), `every weekday` / `on weekdays` / `weekdays` (`Weekly(Mon..Fri)`), `every weekend` / `on weekends` / `weekends` (`Weekly(Sat, Sun)`), or `every <weekday list>` (supporting full/short weekday names joined by `,`, `and`, `&`) → `Weekly(days)`.
+  3. **Date (when not recurring or alongside start date):** Matches `today`, `tomorrow`, or `(?:next|on)? <weekday>` → earliest matching weekday strictly after `today`.
+  4. **Title Cleanup:** Collapses whitespace, strips trailing/leading dangling connectors (`on`, `at`, `for`, `,`, `-`), capitalizes the first character, and falls back to trimmed `rawTranscript` if the cleaned title would be blank.
+
+### 8.2 `expect`/`actual` `VoiceInputClient` (`commonMain/voice/VoiceInputClient.kt`)
+- Reactive state machine exposed via `StateFlow<VoiceInputState>`:
+  - `Idle`, `Listening`, `Partial(transcript)`, `Result(transcript)`, `Error(reason: VoiceInputError)`
+  - `VoiceInputError`: `PERMISSION_DENIED`, `UNSUPPORTED`, `NO_SPEECH`, `RECOGNITION_FAILED`
+- **Android (`androidMain/voice/VoiceInputClient.android.kt`):**
+  - Uses `android.speech.SpeechRecognizer` on the main looper with `EXTRA_PARTIAL_RESULTS = true`.
+  - Requests `Manifest.permission.RECORD_AUDIO` on demand via `MainActivity` permission bridge (`AndroidAudioPermissionBridge`).
+  - Declares `<uses-permission android:name="android.permission.RECORD_AUDIO" />` and `<queries>` for `android.speech.RecognitionService` in `AndroidManifest.xml`.
+  - Returns `VoiceInputError.UNSUPPORTED` cleanly if `SpeechRecognizer.isRecognitionAvailable(context)` is `false`.
+- **iOS (`iosMain/voice/VoiceInputClient.ios.kt`):**
+  - Uses `SFSpeechRecognizer` + `AVAudioEngine` + `SFSpeechAudioBufferRecognitionRequest` (`shouldReportPartialResults = true`).
+  - Requests both Speech Recognition (`SFSpeechRecognizer.requestAuthorization`) and Microphone (`AVAudioSession.requestRecordPermission`) permissions on demand.
+  - Declares `NSSpeechRecognitionUsageDescription` and `NSMicrophoneUsageDescription` in `iosApp/iosApp/Info.plist`.
+- **Web (`wasmJsMain/voice/VoiceInputClient.wasmJs.kt`):**
+  - Uses browser `SpeechRecognition` / `webkitSpeechRecognition` (`interimResults = true`, `continuous = false`) via WasmJs JS interop.
+  - Exposes `isSupported` and `capabilityNote`; returns `VoiceInputError.UNSUPPORTED` gracefully on browsers without Web Speech API support.
+
+### 8.3 Store & UI Integration
+- `CarpeDiemStore` observes `VoiceInputClient.state`:
+  - `startVoiceCapture(forEditor: Boolean)` remembers whether voice was launched from a main screen or inside an open `TaskEditorDialog`, and triggers `voiceInputClient.startListening()`.
+  - On `VoiceInputState.Result(transcript)`: parses with `VoiceTaskParser.parse(transcript, clock.today())`, opens `TaskEditorDialog` (or updates the active draft in place if already open) with parsed fields + a subtle `filledFromVoice = true` review badge, and resets `VoiceInputClient` to `Idle`.
+  - On `VoiceInputState.Error(reason)`: shows a non-blocking snackbar message and resets cleanly (`AC-008.6`).
+- **UI:**
+  - Compact & Wide shells place a subtle tonal Mic FAB (`CarpeDiemIcons.Mic`, custom lightweight `ImageVector` in `commonMain`) alongside the primary `+` FAB.
+  - `TaskEditorDialog` adds a Mic `trailingIcon` button on the Title `OutlinedTextField`.
+  - `VoiceListeningDialog` renders while `Listening` / `Partial`, showing live transcript, a **Use text** / **Stop** action, and **Cancel**.
+
+---
+
+## 9. Verification Strategy
 
 1. **Automated `commonTest` Suite (Primary Gate):**
    - Every Acceptance Criterion (`AC-001.1` through `AC-007.2`) has explicit unit/integration tests using `FakeAppClock`, `InMemoryPlatformStorage`, and `FakeReminderScheduler`.
