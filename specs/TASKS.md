@@ -1,6 +1,6 @@
-# CarpeDiem — Implementation Plan & Traceability Matrix (v1)
+# CarpeDiem — Implementation Plan & Traceability Matrix (v1.1)
 
-> **Status:** v1.0 Complete — All Milestones (1–6) Verified 2026-11-28  
+> **Status:** v1.0 Released — Milestone 7 (v1.1 Voice Task Input) Ready to Implement  
 > **References:** [SPEC.md](./SPEC.md) · [DESIGN.md](./DESIGN.md)
 
 ---
@@ -38,6 +38,13 @@
 - [x] **TASK-018:** Verify builds across all 3 targets: Android (`assembleDebug`), Web (`wasmJsBrowserDistribution`), and iOS (`linkDebugFrameworkIosSimulatorArm64`).
 - [x] **TASK-019:** Visually smoke-test the running Web (and/or Android) app covering quick capture, Today/Overdue actions, Week planning, and reload persistence.
 
+### Milestone 7 — Voice Task Input & Smart Phrase Parsing (v1.1)
+- [ ] **TASK-020:** Implement `VoiceTaskParser` in `commonMain` (`REQ-008`) + `VoiceTaskParserTest` covering `AC-008.1`..`AC-008.4` (dates, `Daily`/`Weekly` recurrences, reminder times, title cleanup, edge cases).
+- [ ] **TASK-021:** Implement `VoiceInputClient` interface & state machine in `commonMain` + `expect`/`actual` implementations for Android (`SpeechRecognizer` + `RECORD_AUDIO` permission bridge + Manifest), iOS (`SFSpeechRecognizer` + `AVAudioEngine` + `Info.plist` keys), and Web (`SpeechRecognition` / `webkitSpeechRecognition`).
+- [ ] **TASK-022:** Wire `VoiceInputClient` and `VoiceTaskParser` into `CarpeDiemStore` & `CarpeDiemUiState` + expand `CarpeDiemStoreTest` covering `AC-008.1`..`AC-008.6` (quick-mic flow, in-editor dictation, error/permission/unsupported handling).
+- [ ] **TASK-023:** Implement `CarpeDiemIcons.Mic`, `VoiceListeningDialog`, quick-mic FAB on Today/Week shells, and in-editor mic button + voice review badge in `TaskEditorDialog`.
+- [ ] **TASK-024:** Verify full `commonTest` suite, Android/Web/iOS builds (including `xcodebuild`), and visual Web smoke test for voice UI controls.
+
 ---
 
 ## 2. Spec-to-Test Traceability Matrix
@@ -51,4 +58,5 @@
 | **REQ-005** Rollover | `AC-005.1`..`AC-005.6` | `TodayPlanner`, `CarpeDiemStore`, `TodayScreen` | `TodayPlannerTest`, `CarpeDiemStoreTest` |
 | **REQ-006** Reminders | `AC-006.1`..`AC-006.4` | `ReminderCoordinator`, `ReminderScheduler` (Android/iOS/Web) | `ReminderCoordinatorTest`, `CarpeDiemStoreTest` |
 | **REQ-007** Persistence | `AC-007.1`..`AC-007.2` | `TaskRepository`, `PlatformStorage` (Android/iOS/Web) | `TaskRepositoryTest`, `CarpeDiemStoreTest` |
+| **REQ-008** Voice Input | `AC-008.1`..`AC-008.6` | `VoiceTaskParser`, `VoiceInputClient` (Android/iOS/Web), `CarpeDiemStore`, `VoiceListeningDialog` | `VoiceTaskParserTest`, `CarpeDiemStoreTest` |
 | **NFR-001..004** | Speed, Adaptive UI, Deterministic Time, Accessibility | `AppClock`, `CarpeDiemApp`, `CarpeDiemTheme`, `TaskEditorDialog` | `commonTest` + UI smoke verification |
